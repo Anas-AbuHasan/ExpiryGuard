@@ -37,6 +37,9 @@ class _MyProductsScreenState extends State<MyProductsScreen> {
       await productRepo.beginDelete(b.batchId);
       await imgService.deleteBatchImages(b.batchId);
       await productRepo.delete(b.batchId);
+      if (mounted) {
+        context.read<SupplierProvider>().removeBatch(b.batchId);
+      }
       if (mounted) showMessage(context, S.productDeleted);
     } catch (e) {
       if (mounted) showMessage(context, errorText(e), error: true);

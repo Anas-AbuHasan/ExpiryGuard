@@ -1,8 +1,7 @@
 import '../l10n/strings.dart';
 import 'expiry_service.dart';
 
-/// Pure validation used by the product form (rules are mirrored in
-/// `firestore.rules`, which is the real enforcement point).
+/// Pure validation used by the product form.
 class ProductValidator {
   ProductValidator._();
 

@@ -1,6 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
-DateTime? _ts(Object? v) => v is Timestamp ? v.toDate() : null;
+DateTime? _ts(Object? v) =>
+    v is String ? DateTime.tryParse(v) : null;
 
 /// `users/{uid}` – profile of a supplier or store owner.
 class AppUser {
@@ -21,12 +20,12 @@ class AppUser {
   final DateTime? createdAt;
 
   factory AppUser.fromMap(Map<String, dynamic> m) => AppUser(
-    uid: m['uid'] as String? ?? '',
-    fullName: m['fullName'] as String? ?? '',
+    uid: m['id'] as String? ?? m['uid'] as String? ?? '',
+    fullName: m['full_name'] as String? ?? m['fullName'] as String? ?? '',
     email: m['email'] as String? ?? '',
     role: m['role'] as String? ?? '',
-    isActive: m['isActive'] as bool? ?? true,
-    createdAt: _ts(m['createdAt']),
+    isActive: m['is_active'] as bool? ?? m['isActive'] as bool? ?? true,
+    createdAt: _ts(m['created_at'] ?? m['createdAt']),
   );
 }
 
@@ -49,12 +48,12 @@ class StoreProfile {
   final DateTime? createdAt;
 
   factory StoreProfile.fromMap(Map<String, dynamic> m) => StoreProfile(
-    storeId: m['storeId'] as String? ?? '',
-    storeName: m['storeName'] as String? ?? '',
-    ownerId: m['ownerId'] as String? ?? '',
-    invitationCode: m['invitationCode'] as String? ?? '',
-    isActive: m['isActive'] as bool? ?? true,
-    createdAt: _ts(m['createdAt']),
+    storeId: m['store_id'] as String? ?? m['storeId'] as String? ?? '',
+    storeName: m['store_name'] as String? ?? m['storeName'] as String? ?? '',
+    ownerId: m['owner_id'] as String? ?? m['ownerId'] as String? ?? '',
+    invitationCode: m['invitation_code'] as String? ?? m['invitationCode'] as String? ?? '',
+    isActive: m['is_active'] as bool? ?? m['isActive'] as bool? ?? true,
+    createdAt: _ts(m['created_at'] ?? m['createdAt']),
   );
 }
 
@@ -133,19 +132,19 @@ class ProductBatch {
   bool get hasImage => imageLocation?.isNotEmpty ?? false;
 
   factory ProductBatch.fromMap(Map<String, dynamic> m) => ProductBatch(
-    batchId: m['batchId'] as String? ?? '',
-    productName: m['productName'] as String? ?? '',
-    productionDate: m['productionDate'] as String? ?? '',
-    expiryDate: m['expiryDate'] as String? ?? '',
+    batchId: m['batch_id'] as String? ?? m['batchId'] as String? ?? m['id'] as String? ?? '',
+    productName: m['product_name'] as String? ?? m['productName'] as String? ?? '',
+    productionDate: m['production_date'] as String? ?? m['productionDate'] as String? ?? '',
+    expiryDate: m['expiry_date'] as String? ?? m['expiryDate'] as String? ?? '',
     quantity: (m['quantity'] as num?)?.toInt() ?? 0,
-    supplierId: m['supplierId'] as String? ?? '',
-    supplierName: m['supplierName'] as String? ?? '',
-    storeId: m['storeId'] as String? ?? '',
-    storeName: m['storeName'] as String? ?? '',
-    imageUrl: m['imageUrl'] as String?,
-    imagePath: m['imagePath'] as String?,
-    createdAt: _ts(m['createdAt']),
-    updatedAt: _ts(m['updatedAt']),
+    supplierId: m['supplier_id'] as String? ?? m['supplierId'] as String? ?? '',
+    supplierName: m['supplier_name'] as String? ?? m['supplierName'] as String? ?? '',
+    storeId: m['store_id'] as String? ?? m['storeId'] as String? ?? '',
+    storeName: m['store_name'] as String? ?? m['storeName'] as String? ?? '',
+    imageUrl: m['image_url'] as String? ?? m['imageUrl'] as String?,
+    imagePath: m['image_path'] as String? ?? m['imagePath'] as String?,
+    createdAt: _ts(m['created_at'] ?? m['createdAt']),
+    updatedAt: _ts(m['updated_at'] ?? m['updatedAt']),
   );
 }
 

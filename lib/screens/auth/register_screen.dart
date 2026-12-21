@@ -28,6 +28,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _busy = false;
   bool _hidePassword = true;
   String? _error;
+  String? _success;
 
   @override
   void dispose() {
@@ -44,16 +45,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _success = null;
     });
     try {
-      await context.read<AuthProvider>().register(
+      final needsConfirmation = await context.read<AuthProvider>().register(
         fullName: _name.text,
         email: _email.text,
         password: _password.text,
         role: _role,
         storeName: _role == Roles.store ? _storeName.text : null,
       );
-      // AuthGate redirects to the dashboard that matches the role.
+      if (mounted && needsConfirmation) {
+        setState(() {
+          _success =
+              'تم إنشاء الحساب. افحص بريدك الإلكتروني لتأكيد الحساب قبل تسجيل الدخول.';
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = errorText(e));
     } finally {
@@ -175,6 +182,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const SizedBox(height: 18),
             if (_error != null) ...[
               ErrorBanner(message: _error!),
+              const SizedBox(height: 12),
+            ],
+            if (_success != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E4D36),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _success!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xFFF8EBDD),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
             ],
             FilledButton(

@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_exception.dart';
 import '../models/models.dart';
@@ -37,17 +37,17 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _onAuthChanged(User? firebaseUser) {
+  void _onAuthChanged(User? supabaseUser) {
     _profileSub?.cancel();
     _profileSub = null;
     _profileError = null;
-    if (firebaseUser == null) {
+    if (supabaseUser == null) {
       _set(AuthStatus.signedOut, null);
       return;
     }
     _set(AuthStatus.loading, null);
     _profileSub = _repo
-        .watchProfile(firebaseUser.uid)
+        .watchProfile(supabaseUser.id)
         .listen(
           (profile) {
             if (profile != null) {
@@ -71,7 +71,7 @@ class AuthProvider extends ChangeNotifier {
   Future<void> signIn(String email, String password) =>
       _repo.signIn(email, password);
 
-  Future<void> register({
+  Future<bool> register({
     required String fullName,
     required String email,
     required String password,
@@ -80,7 +80,7 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _registering = true;
     try {
-      await _repo.register(
+      return await _repo.register(
         fullName: fullName,
         email: email,
         password: password,

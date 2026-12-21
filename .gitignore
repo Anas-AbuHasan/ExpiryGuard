@@ -32,8 +32,6 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
-/functions/node_modules/
-/test/firebase/node_modules/
 
 # Symbolication related
 app.*.symbols

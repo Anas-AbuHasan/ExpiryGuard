@@ -1,46 +1,39 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:math';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_exception.dart';
-import '../core/constants.dart';
 import '../l10n/strings.dart';
 import '../models/models.dart';
 import '../services/product_validator.dart';
 
-/// Product batches. Every query is filtered by `supplierId` or `storeId`.
 class ProductRepository {
-  ProductRepository({FirebaseFirestore? firestore})
-    : _db = firestore ?? FirebaseFirestore.instance;
+  ProductRepository({SupabaseClient? client})
+    : _client = client ?? Supabase.instance.client;
 
-  final FirebaseFirestore _db;
+  final SupabaseClient _client;
 
-  CollectionReference<Map<String, dynamic>> get _col =>
-      _db.collection(Collections.productBatches);
-
-  List<ProductBatch> _toBatches(QuerySnapshot<Map<String, dynamic>> snap) =>
-      snap.docs.map((d) => ProductBatch.fromMap(d.data())).toList();
-
-  /// Batches registered by one supplier (sorted client-side so that no
-  /// composite index is required).
-  Stream<List<ProductBatch>> watchForSupplier(String supplierId) => _col
-      .where('supplierId', isEqualTo: supplierId)
-      .snapshots()
+  Stream<List<ProductBatch>> watchForSupplier(String supplierId) => _client
+      .from('product_batches')
+      .stream(primaryKey: ['batch_id'])
+      .eq('supplier_id', supplierId)
       .map(_toBatches);
 
-  /// ALL batches of a store, from every connected supplier.
   Stream<List<ProductBatch>> watchForStore(
     String storeId, {
     void Function(List<ProductBatch>)? onServerBatches,
-  }) => _col
-      .where('storeId', isEqualTo: storeId)
-      .snapshots(includeMetadataChanges: onServerBatches != null)
-      .map((snapshot) {
-        final batches = _toBatches(snapshot);
-        if (!snapshot.metadata.isFromCache &&
-            !snapshot.metadata.hasPendingWrites) {
-          onServerBatches?.call(batches);
-        }
+  }) => _client
+      .from('product_batches')
+      .stream(primaryKey: ['batch_id'])
+      .eq('store_id', storeId)
+      .map((rows) {
+        final batches = _toBatches(rows);
+        onServerBatches?.call(batches);
         return batches;
       });
+
+  List<ProductBatch> _toBatches(List<Map<String, dynamic>> rows) =>
+      rows.map((row) => ProductBatch.fromMap(row)).toList();
 
   void _validate(ProductInput i) {
     final error =
@@ -50,9 +43,15 @@ class ProductRepository {
     if (error != null) throw AppException(error);
   }
 
-  String newBatchId() => _col.doc().id;
+  String newBatchId() {
+    final random = Random.secure();
+    final suffix = List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    return '${DateTime.now().microsecondsSinceEpoch}-$suffix';
+  }
 
-  /// Always creates a NEW document – batches are never merged.
   Future<void> add({
     required AppUser supplier,
     required SupplierStoreLink store,
@@ -63,19 +62,16 @@ class ProductRepository {
     if (store.supplierId != supplier.uid || !store.isActive) {
       throw AppException(S.notConnectedToStore);
     }
-    final ref = _col.doc(batchId);
-    await ref.set({
-      'batchId': ref.id,
-      'productName': input.productName.trim(),
-      'productionDate': input.productionDate,
-      'expiryDate': input.expiryDate,
+    await _client.from('product_batches').insert({
+      if (batchId != null) 'batch_id': batchId,
+      'product_name': input.productName.trim(),
+      'production_date': input.productionDate,
+      'expiry_date': input.expiryDate,
       'quantity': input.quantity,
-      'supplierId': supplier.uid,
-      'supplierName': supplier.fullName,
-      'storeId': store.storeId,
-      'storeName': store.storeName,
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
+      'supplier_id': supplier.uid,
+      'supplier_name': supplier.fullName,
+      'store_id': store.storeId,
+      'store_name': store.storeName,
     });
   }
 
@@ -91,26 +87,33 @@ class ProductRepository {
       throw AppException(S.notConnectedToStore);
     }
     final data = <String, dynamic>{
-      'productName': input.productName.trim(),
-      'productionDate': input.productionDate,
-      'expiryDate': input.expiryDate,
+      'product_name': input.productName.trim(),
+      'production_date': input.productionDate,
+      'expiry_date': input.expiryDate,
       'quantity': input.quantity,
-      'storeId': store.storeId,
-      'storeName': store.storeName,
-      'updatedAt': FieldValue.serverTimestamp(),
+      'store_id': store.storeId,
+      'store_name': store.storeName,
     };
-    if (imagePath != null || clearImage) {
-      data['imageUrl'] = FieldValue.delete();
-      data['imagePath'] = imagePath ?? FieldValue.delete();
-    }
-    await _col.doc(batch.batchId).update(data);
+    if (imagePath != null) data['image_url'] = imagePath;
+    if (clearImage) data['image_url'] = null;
+    await _client
+        .from('product_batches')
+        .update(data)
+        .eq('batch_id', batch.batchId);
   }
 
   Future<void> attachImage(String batchId, String imagePath) =>
-      _col.doc(batchId).update({'imagePath': imagePath});
+      _client
+          .from('product_batches')
+          .update({'image_url': imagePath})
+          .eq('batch_id', batchId);
 
   Future<void> beginDelete(String batchId) =>
-      _col.doc(batchId).update({'deleting': true});
+      _client
+          .from('product_batches')
+          .update({'deleting': true})
+          .eq('batch_id', batchId);
 
-  Future<void> delete(String batchId) => _col.doc(batchId).delete();
+  Future<void> delete(String batchId) =>
+      _client.from('product_batches').delete().eq('batch_id', batchId);
 }

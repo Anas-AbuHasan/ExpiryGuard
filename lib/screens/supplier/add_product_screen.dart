@@ -153,6 +153,21 @@ class _AddProductScreenState extends State<AddProductScreen> {
           input: input,
           batchId: batchId,
         );
+        provider.upsertBatch(
+          ProductBatch(
+            batchId: batchId,
+            productName: input.productName,
+            productionDate: input.productionDate,
+            expiryDate: input.expiryDate,
+            quantity: input.quantity,
+            supplierId: provider.user.uid,
+            supplierName: provider.user.fullName,
+            storeId: link.storeId,
+            storeName: link.storeName,
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          ),
+        );
         if (picked != null) {
           try {
             final path = await imgSvc.upload(batchId: batchId, image: picked);
@@ -162,8 +177,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
               path,
               () => repo.attachImage(batchId, path),
             );
-          } catch (_) {
+          } catch (e) {
             // The product is already saved. It can be edited to add the image.
+            _error = 'تم حفظ المنتج، لكن تعذر رفع الصورة: ${errorText(e)}';
             imageWarning = true;
           }
         }
@@ -181,6 +197,23 @@ class _AddProductScreenState extends State<AddProductScreen> {
             input: input,
             imagePath: path,
             clearImage: _imageRemoved,
+          ),
+        );
+        provider.upsertBatch(
+          ProductBatch(
+            batchId: batch.batchId,
+            productName: input.productName,
+            productionDate: input.productionDate,
+            expiryDate: input.expiryDate,
+            quantity: input.quantity,
+            supplierId: provider.user.uid,
+            supplierName: provider.user.fullName,
+            storeId: link.storeId,
+            storeName: link.storeName,
+            imageUrl: path ?? (_imageRemoved ? null : batch.imageUrl),
+            imagePath: path ?? (_imageRemoved ? null : batch.imagePath),
+            createdAt: batch.createdAt,
+            updatedAt: DateTime.now(),
           ),
         );
         if (path != null || _imageRemoved) {
@@ -205,6 +238,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         ),
       );
       navigator.pop();
+      context.read<SupplierProvider>().refreshFromServer();
     } catch (e) {
       if (mounted) setState(() => _error = errorText(e));
     } finally {

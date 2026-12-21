@@ -48,6 +48,25 @@ class SupplierProvider extends LiveProvider {
   int get totalBatches => _batches.length;
   int get storeCount => connectedStores.length;
 
+  void refreshFromServer() => refresh();
+
+  void upsertBatch(ProductBatch batch) {
+    final index = _batches.indexWhere((item) => item.batchId == batch.batchId);
+    if (index == -1) {
+      _batches = [..._batches, batch];
+    } else {
+      final updated = [..._batches];
+      updated[index] = batch;
+      _batches = updated;
+    }
+    notifyListeners();
+  }
+
+  void removeBatch(String batchId) {
+    _batches = _batches.where((item) => item.batchId != batchId).toList();
+    notifyListeners();
+  }
+
   @override
   void start() {
     listenTo(products.watchForSupplier(user.uid), (data) {

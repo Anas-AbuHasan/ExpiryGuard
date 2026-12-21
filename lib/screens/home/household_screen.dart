@@ -1,13 +1,14 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_exception.dart';
 import '../../l10n/strings.dart';
 import '../../models/models.dart';
 import '../../repositories/household_repository.dart';
 import '../../services/expiry_service.dart';
+import '../../services/product_validator.dart';
 import '../../widgets/common.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/status_chip.dart';
@@ -26,6 +27,7 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
   late final _repository = HouseholdRepository(widget.user.uid);
   late final _membership = _repository.watchMembership();
   bool _busy = false;
+  int _householdItemsRevision = 0;
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
@@ -53,7 +55,7 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
             textDirection: TextDirection.ltr,
             decoration: const InputDecoration(labelText: 'رمز الدعوة'),
             onChanged: (value) => code = value.trim(),
-            validator: (_) => RegExp(r'^[A-Za-z0-9]{20}$').hasMatch(code)
+            validator: (_) => RegExp(r'^[A-Za-z0-9]{8}$').hasMatch(code)
                 ? null
                 : 'أدخل رمز الدعوة كما وصلك.',
           ),
@@ -78,7 +80,7 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
     await _run(() async {
       try {
         await _repository.join(invitation);
-      } on FirebaseException catch (error) {
+      } on PostgrestException catch (error) {
         if (error.code != 'permission-denied') rethrow;
         throw AppException(
           'تعذّر الانضمام. تحقّق من الرمز ومن عضويتك الحالية.',
@@ -103,6 +105,7 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
     final form = GlobalKey<FormState>();
     var name = item?.name ?? '';
     var quantity = item?.quantity ?? 1;
+    var production = item?.productionDate;
     var expiry = item?.expiryDate;
     final barcode = scannedBarcode ?? item?.barcode;
     final confirmed = await showDialog<bool>(
@@ -139,11 +142,21 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
                 ),
                 const SizedBox(height: 12),
                 DateField(
+                  label: S.productionDate,
+                  icon: Icons.factory_outlined,
+                  initialIso: production,
+                  onChanged: (value) => production = value,
+                  validator: (value) =>
+                      value == null ? S.selectProductionDate : null,
+                ),
+                const SizedBox(height: 12),
+                DateField(
                   label: S.expiryDate,
                   icon: Icons.event_outlined,
                   initialIso: expiry,
                   onChanged: (value) => expiry = value,
-                  validator: (value) => value == null ? S.requiredField : null,
+                  validator: (value) =>
+                      ProductValidator.dates(production, value),
                 ),
               ],
             ),
@@ -171,11 +184,13 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
         code,
         id: item?.id,
         name: name,
+        productionDate: production!,
         expiryDate: expiry!,
         quantity: quantity,
         barcode: barcode,
       ),
     );
+    if (mounted) setState(() => _householdItemsRevision++);
   }
 
   Future<void> _remove(String code, HouseholdItem item) async {
@@ -188,6 +203,7 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
     );
     if (confirmed && mounted) {
       await _run(() => _repository.deleteItem(code, item.id));
+      if (mounted) setState(() => _householdItemsRevision++);
     }
   }
 
@@ -260,7 +276,7 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
                 );
               }
               return _HouseholdItems(
-                key: ValueKey(code),
+                key: ValueKey('$code-$_householdItemsRevision'),
                 code: code,
                 repository: _repository,
                 busy: _busy,
@@ -290,8 +306,8 @@ class _HouseholdItems extends StatefulWidget {
   final String code;
   final HouseholdRepository repository;
   final bool busy;
-  final ValueChanged<HouseholdItem> onEdit;
-  final ValueChanged<HouseholdItem> onDelete;
+  final Future<void> Function(HouseholdItem) onEdit;
+  final Future<void> Function(HouseholdItem) onDelete;
   final VoidCallback onLeave;
 
   @override
@@ -299,7 +315,25 @@ class _HouseholdItems extends StatefulWidget {
 }
 
 class _HouseholdItemsState extends State<_HouseholdItems> {
-  late final _items = widget.repository.watchItems(widget.code);
+  late Stream<List<HouseholdItem>> _items =
+      widget.repository.watchItems(widget.code);
+
+  void _refreshItems() {
+    if (!mounted) return;
+    setState(() {
+      _items = widget.repository.watchItems(widget.code);
+    });
+  }
+
+  Future<void> _editAndRefresh(HouseholdItem item) async {
+    await widget.onEdit(item);
+    _refreshItems();
+  }
+
+  Future<void> _deleteAndRefresh(HouseholdItem item) async {
+    await widget.onDelete(item);
+    _refreshItems();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -353,7 +387,13 @@ class _HouseholdItemsState extends State<_HouseholdItems> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${S.quantity} ${item.quantity} • ${S.formatIsoDate(item.expiryDate)}',
+                        '${S.quantity}: ${item.quantity}',
+                      ),
+                      Text(
+                        '${S.productionDate}: ${S.formatIsoDate(item.productionDate)}',
+                      ),
+                      Text(
+                        '${S.expiryDate}: ${S.formatIsoDate(item.expiryDate)}',
                       ),
                       if (item.barcode case final barcode?)
                         Text(barcode, textDirection: TextDirection.ltr),
@@ -364,10 +404,14 @@ class _HouseholdItemsState extends State<_HouseholdItems> {
                       ),
                     ],
                   ),
-                  onTap: widget.busy ? null : () => widget.onEdit(item),
+                  onTap: widget.busy
+                      ? null
+                      : () => _editAndRefresh(item),
                   trailing: IconButton(
                     tooltip: S.delete,
-                    onPressed: widget.busy ? null : () => widget.onDelete(item),
+                    onPressed: widget.busy
+                        ? null
+                        : () => _deleteAndRefresh(item),
                     icon: const Icon(Icons.delete_outline),
                   ),
                 ),

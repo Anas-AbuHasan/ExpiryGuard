@@ -1,13 +1,3 @@
-/// Firestore collection names.
-class Collections {
-  Collections._();
-  static const users = 'users';
-  static const stores = 'stores';
-  static const storeInvites = 'storeInvites';
-  static const supplierStores = 'supplierStores';
-  static const productBatches = 'productBatches';
-}
-
 /// Values stored in `users.role`.
 class Roles {
   Roles._();

@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/app_exception.dart';
 
-/// Base class for providers that mirror live Firestore queries.
+/// Base class for providers that mirror live Supabase queries.
 ///
 /// * Re-notifies on app resume so statuses are recalculated when a new
 ///   day has started while the app was in the background.

@@ -44,24 +44,20 @@ class ProductBatchCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(width: 6, color: color),
-              // Product thumbnail (if available).
-              if (batch.hasImage)
-                SizedBox(
-                  width: 72,
-                  child: ProductImage(
-                    batchId: batch.batchId,
-                    location: batch.imageLocation!,
-                    fit: BoxFit.cover,
-                    fallback: Container(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      child: Icon(
-                        Icons.image_not_supported_outlined,
-                        color: muted,
-                        size: 28,
-                      ),
-                    ),
-                  ),
-                ),
+              SizedBox(
+                width: 72,
+                height: 118,
+                child: batch.hasImage
+                    ? ProductImage(
+                        batchId: batch.batchId,
+                        location: batch.imageLocation!,
+                        width: 72,
+                        height: 118,
+                        fit: BoxFit.contain,
+                        fallback: _NoProductImage(muted: muted),
+                      )
+                    : _NoProductImage(muted: muted),
+              ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -148,6 +144,26 @@ class ProductBatchCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _NoProductImage extends StatelessWidget {
+  const _NoProductImage({required this.muted});
+
+  final Color muted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 72,
+      height: 118,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Icon(
+        Icons.image_not_supported_outlined,
+        color: muted,
+        size: 26,
       ),
     );
   }

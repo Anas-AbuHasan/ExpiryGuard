@@ -1,20 +1,8 @@
-import java.util.Base64
-
 plugins {
     id("com.android.application")
-    // START: FlutterFire Configuration
-    id("com.google.gms.google-services") apply false
-    // END: FlutterFire Configuration
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
-}
-
-val emulatorDefine = Base64.getEncoder().encodeToString("USE_EMULATOR=true".toByteArray())
-val useFirebaseEmulator = providers.gradleProperty("dart-defines").orNull
-    ?.split(',')?.contains(emulatorDefine) == true
-if (!useFirebaseEmulator) {
-    apply(plugin = "com.google.gms.google-services")
 }
 
 android {

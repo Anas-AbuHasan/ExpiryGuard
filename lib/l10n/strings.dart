@@ -26,14 +26,6 @@ class S {
   static const noResults = 'لا توجد نتائج مطابقة';
   static const refresh = 'تحديث';
 
-  // ---- Firebase setup ----
-  static const setupTitle = 'يلزم إعداد Firebase';
-  static const setupBody =
-      'لم يتم ربط التطبيق بمشروع Firebase بعد.\n'
-      'نفّذ الأمر التالي في مجلد المشروع ثم أعد تشغيل التطبيق:';
-  static const setupCommand = 'flutterfire configure';
-  static const setupGuide = 'التفاصيل الكاملة في ملف FIREBASE_SETUP.md';
-
   // ---- Auth ----
   static const login = 'تسجيل الدخول';
   static const logout = 'تسجيل الخروج';
@@ -202,7 +194,7 @@ class S {
   static const pushUnsupportedWeb = 'إشعارات الجهاز غير مفعّلة على نسخة الويب';
   static const pushFailed = 'تعذّر تفعيل الإشعارات على هذا الجهاز';
   static const pushNote =
-      'التنبيهات متاحة داخل التطبيق. إشعارات الجهاز عند إغلاق التطبيق تحتاج إلى نشر وظيفة الإرسال في Firebase وتفعيل الإذن هنا.';
+      'التنبيهات متاحة داخل التطبيق.';
 
   // ---- Parameterised text ----
   static const _months = [

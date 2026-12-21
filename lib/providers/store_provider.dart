@@ -72,6 +72,13 @@ class StoreProvider extends LiveProvider {
     return stores.regenerateInviteCode(s);
   }
 
+  void refreshFromServer() => refresh();
+
+  void removeBatch(String batchId) {
+    _batches = _batches.where((item) => item.batchId != batchId).toList();
+    notifyListeners();
+  }
+
   @override
   void start() {
     listenTo(stores.watchStore(storeId), (data) {

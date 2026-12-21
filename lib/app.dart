@@ -23,9 +23,7 @@ import 'services/notification_service.dart';
 import 'widgets/app_shell.dart';
 
 class ExpiryGuardApp extends StatelessWidget {
-  const ExpiryGuardApp({super.key, this.storageEmulatorHost});
-
-  final String? storageEmulatorHost;
+  const ExpiryGuardApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -36,9 +34,7 @@ class ExpiryGuardApp extends StatelessWidget {
         Provider<ProductRepository>(create: (_) => ProductRepository()),
         Provider<ExpiryService>(create: (_) => ExpiryService()),
         Provider<NotificationService>(create: (_) => NotificationService()),
-        Provider<ImageUploadService>(
-          create: (_) => ImageUploadService(emulatorHost: storageEmulatorHost),
-        ),
+        Provider<ImageUploadService>(create: (_) => ImageUploadService()),
         ChangeNotifierProvider<AuthProvider>(
           create: (ctx) => AuthProvider(ctx.read<AuthRepository>()),
         ),
