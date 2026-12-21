@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "340365866512",
+    "project_id": "expg-9ba2e",
+    "storage_bucket": "expg-9ba2e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:340365866512:android:cf6dcf22b6fe0d7757bc95",
+        "android_client_info": {
+          "package_name": "com.expiryguard.expiry_guard"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBue_vAfCGLvftlQuGT_GkKDaXCtlq_znE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:340365866512:android:175f41e90c8bc74e57bc95",
+        "android_client_info": {
+          "package_name": "com.expiryguard.home"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBue_vAfCGLvftlQuGT_GkKDaXCtlq_znE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

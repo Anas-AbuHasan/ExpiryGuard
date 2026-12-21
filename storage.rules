@@ -1,0 +1,43 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function activeAccount() {
+      return request.auth != null
+          && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.isActive == true;
+    }
+
+    function batch(batchId) {
+      return firestore.get(/databases/(default)/documents/productBatches/$(batchId));
+    }
+
+    function ownsBatch(batchId) {
+      let product = batch(batchId);
+      return product != null && product.data.supplierId == request.auth.uid;
+    }
+
+    function canReadBatch(batchId) {
+      let product = batch(batchId);
+      return product != null
+          && request.auth.uid in [product.data.supplierId, product.data.storeId];
+    }
+
+    function canUploadToBatch(batchId) {
+      let product = batch(batchId);
+      return product != null && product.data.supplierId == request.auth.uid
+          && (!('deleting' in product.data) || product.data.deleting == false);
+    }
+
+    match /product_images/{batchId}/{prefix=**} {
+      allow list: if activeAccount() && ownsBatch(batchId);
+    }
+
+    match /product_images/{batchId}/{fileName} {
+      allow get: if activeAccount() && canReadBatch(batchId);
+      allow create, update: if activeAccount() && canUploadToBatch(batchId)
+                            && request.resource.size > 0
+                            && request.resource.size < 5 * 1024 * 1024
+                            && request.resource.contentType.matches('image/(jpeg|png|gif|webp|bmp)');
+      allow delete: if activeAccount() && ownsBatch(batchId);
+    }
+  }
+}

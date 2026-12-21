@@ -1,0 +1,165 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+DateTime? _ts(Object? v) => v is Timestamp ? v.toDate() : null;
+
+/// `users/{uid}` – profile of a supplier or store owner.
+class AppUser {
+  const AppUser({
+    required this.uid,
+    required this.fullName,
+    required this.email,
+    required this.role,
+    required this.isActive,
+    this.createdAt,
+  });
+
+  final String uid;
+  final String fullName;
+  final String email;
+  final String role;
+  final bool isActive;
+  final DateTime? createdAt;
+
+  factory AppUser.fromMap(Map<String, dynamic> m) => AppUser(
+    uid: m['uid'] as String? ?? '',
+    fullName: m['fullName'] as String? ?? '',
+    email: m['email'] as String? ?? '',
+    role: m['role'] as String? ?? '',
+    isActive: m['isActive'] as bool? ?? true,
+    createdAt: _ts(m['createdAt']),
+  );
+}
+
+/// `stores/{storeId}` – storeId is the owner's uid (one store per owner).
+class StoreProfile {
+  const StoreProfile({
+    required this.storeId,
+    required this.storeName,
+    required this.ownerId,
+    required this.invitationCode,
+    required this.isActive,
+    this.createdAt,
+  });
+
+  final String storeId;
+  final String storeName;
+  final String ownerId;
+  final String invitationCode;
+  final bool isActive;
+  final DateTime? createdAt;
+
+  factory StoreProfile.fromMap(Map<String, dynamic> m) => StoreProfile(
+    storeId: m['storeId'] as String? ?? '',
+    storeName: m['storeName'] as String? ?? '',
+    ownerId: m['ownerId'] as String? ?? '',
+    invitationCode: m['invitationCode'] as String? ?? '',
+    isActive: m['isActive'] as bool? ?? true,
+    createdAt: _ts(m['createdAt']),
+  );
+}
+
+/// `supplierStores/{supplierId_storeId}` – one supplier <-> store relation.
+class SupplierStoreLink {
+  const SupplierStoreLink({
+    required this.supplierId,
+    required this.supplierName,
+    required this.supplierEmail,
+    required this.storeId,
+    required this.storeName,
+    required this.status,
+    this.linkedAt,
+  });
+
+  final String supplierId;
+  final String supplierName;
+  final String supplierEmail;
+  final String storeId;
+  final String storeName;
+  final String status;
+  final DateTime? linkedAt;
+
+  bool get isActive => status == 'active';
+
+  factory SupplierStoreLink.fromMap(Map<String, dynamic> m) =>
+      SupplierStoreLink(
+        supplierId: m['supplierId'] as String? ?? '',
+        supplierName: m['supplierName'] as String? ?? '',
+        supplierEmail: m['supplierEmail'] as String? ?? '',
+        storeId: m['storeId'] as String? ?? '',
+        storeName: m['storeName'] as String? ?? '',
+        status: m['status'] as String? ?? 'active',
+        linkedAt: _ts(m['linkedAt']),
+      );
+}
+
+/// `productBatches/{batchId}` – ONE batch, from ONE supplier, for ONE store.
+///
+/// Dates are ISO date-only strings (`YYYY-MM-DD`). The expiry status is
+/// never stored; it is derived by `ExpiryService`.
+class ProductBatch {
+  const ProductBatch({
+    required this.batchId,
+    required this.productName,
+    required this.productionDate,
+    required this.expiryDate,
+    required this.quantity,
+    required this.supplierId,
+    required this.supplierName,
+    required this.storeId,
+    required this.storeName,
+    this.imageUrl,
+    this.imagePath,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final String batchId;
+  final String productName;
+  final String productionDate;
+  final String expiryDate;
+  final int quantity;
+  final String supplierId;
+  final String supplierName;
+  final String storeId;
+  final String storeName;
+
+  /// Storage object path. Older records may contain a download URL instead.
+  final String? imagePath;
+  final String? imageUrl;
+  String? get imageLocation => imagePath ?? imageUrl;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  bool get hasImage => imageLocation?.isNotEmpty ?? false;
+
+  factory ProductBatch.fromMap(Map<String, dynamic> m) => ProductBatch(
+    batchId: m['batchId'] as String? ?? '',
+    productName: m['productName'] as String? ?? '',
+    productionDate: m['productionDate'] as String? ?? '',
+    expiryDate: m['expiryDate'] as String? ?? '',
+    quantity: (m['quantity'] as num?)?.toInt() ?? 0,
+    supplierId: m['supplierId'] as String? ?? '',
+    supplierName: m['supplierName'] as String? ?? '',
+    storeId: m['storeId'] as String? ?? '',
+    storeName: m['storeName'] as String? ?? '',
+    imageUrl: m['imageUrl'] as String?,
+    imagePath: m['imagePath'] as String?,
+    createdAt: _ts(m['createdAt']),
+    updatedAt: _ts(m['updatedAt']),
+  );
+}
+
+/// Values entered in the Add/Edit product form.
+class ProductInput {
+  const ProductInput({
+    required this.productName,
+    required this.productionDate,
+    required this.expiryDate,
+    required this.quantity,
+  });
+
+  final String productName;
+  final String productionDate;
+  final String expiryDate;
+  final int quantity;
+}
