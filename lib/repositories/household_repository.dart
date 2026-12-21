@@ -31,6 +31,15 @@ class HouseholdRepository {
       .map((rows) =>
           rows.isEmpty ? null : rows.first['household_id'] as String?);
 
+  Future<String?> getInviteCode(String householdId) async {
+    final response = await _client
+        .from('households')
+        .select('invite_code')
+        .eq('id', householdId)
+        .maybeSingle();
+    return response == null ? null : response['invite_code'] as String?;
+  }
+
   Future<void> createHousehold() async {
     final existing = await _client
         .from('household_memberships')
@@ -51,10 +60,18 @@ class HouseholdRepository {
   }
 
   Future<void> join(String code) async {
+    final normalizedCode = code
+        .trim()
+        .replaceAll('-', '')
+        .replaceAll(' ', '')
+        .toUpperCase();
+    if (normalizedCode.length != 8) {
+      throw Exception('رمز دعوة البيت يجب أن يتكون من 8 أحرف.');
+    }
     final household = await _client
         .from('households')
         .select('id')
-        .eq('invite_code', code)
+        .eq('invite_code', normalizedCode)
         .maybeSingle();
     if (household == null) throw Exception('رمز البيت غير صالح.');
     await _client.from('household_memberships').upsert({

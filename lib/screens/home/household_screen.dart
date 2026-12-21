@@ -54,7 +54,8 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
             autofocus: true,
             textDirection: TextDirection.ltr,
             decoration: const InputDecoration(labelText: 'رمز الدعوة'),
-            onChanged: (value) => code = value.trim(),
+            onChanged: (value) => code =
+                value.trim().replaceAll('-', '').replaceAll(' ', '').toUpperCase(),
             validator: (_) => RegExp(r'^[A-Za-z0-9]{8}$').hasMatch(code)
                 ? null
                 : 'أدخل رمز الدعوة كما وصلك.',
@@ -317,6 +318,8 @@ class _HouseholdItems extends StatefulWidget {
 class _HouseholdItemsState extends State<_HouseholdItems> {
   late Stream<List<HouseholdItem>> _items =
       widget.repository.watchItems(widget.code);
+  late final Future<String?> _inviteCode =
+      widget.repository.getInviteCode(widget.code);
 
   void _refreshItems() {
     if (!mounted) return;
@@ -347,18 +350,30 @@ class _HouseholdItemsState extends State<_HouseholdItems> {
             icon: Icons.home_outlined,
           ),
           Card(
-            child: ListTile(
+            child: FutureBuilder<String?>(
+              future: _inviteCode,
+              builder: (context, inviteSnapshot) {
+                final inviteCode = inviteSnapshot.data ?? '';
+                return ListTile(
               leading: const Icon(Icons.group_add_outlined),
               title: const Text('رمز دعوة العائلة'),
-              subtitle: Text(widget.code, textDirection: TextDirection.ltr),
+                  subtitle: Text(
+                    inviteCode.isEmpty ? 'جارٍ تحميل الرمز...' : inviteCode,
+                    textDirection: TextDirection.ltr,
+                  ),
               trailing: IconButton(
                 tooltip: 'نسخ رمز الدعوة',
                 icon: const Icon(Icons.copy),
                 onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: widget.code));
+                      if (inviteCode.isEmpty) return;
+                      await Clipboard.setData(
+                        ClipboardData(text: inviteCode),
+                      );
                   if (context.mounted) showMessage(context, 'تم نسخ الرمز.');
                 },
               ),
+                );
+              },
             ),
           ),
           TextButton(
