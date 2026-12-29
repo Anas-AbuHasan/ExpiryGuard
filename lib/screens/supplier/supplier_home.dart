@@ -23,7 +23,7 @@ class SupplierHome extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       // Re-created if a different user signs in.
-      key: ValueKey(user.uid),
+      key: ValueKey('${user.uid}:${user.fullName}:${user.supplierName}'),
       create: (ctx) => SupplierProvider(
         user: user,
         products: ctx.read<ProductRepository>(),

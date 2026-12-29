@@ -34,7 +34,10 @@ class S {
   static const password = 'كلمة المرور';
   static const confirmPassword = 'تأكيد كلمة المرور';
   static const fullName = 'الاسم الكامل';
+  static const supplierBusinessName = 'اسم المورد';
   static const storeName = 'اسم المتجر';
+  static const editProfile = 'تعديل معلومات الحساب';
+  static const profileSaved = 'تم حفظ معلومات الحساب';
   static const accountType = 'نوع الحساب';
   static const supplier = 'مورّد';
   static const storeOwner = 'صاحب متجر';
@@ -84,6 +87,31 @@ class S {
   static const productionDate = 'تاريخ الإنتاج';
   static const expiryDate = 'تاريخ الانتهاء';
   static const quantity = 'الكمية';
+  static const batchNumber = 'رقم الدفعة';
+  static const barcode = 'الباركود';
+  static const scanBarcode = 'مسح الباركود';
+  static const cashier = 'الكاشير';
+  static const deductStock = 'إضافة إلى القائمة';
+  static const stockDeducted = 'تم خصم المنتجات من المخزون';
+  static const cashierScannedItems = 'المنتجات الممسوحة';
+  static const cashierCartEmpty = 'امسح باركود منتج لإضافته إلى القائمة';
+  static const cashierConfirmDeduction = 'تأكيد خصم المخزون';
+  static const cashierConfirmHint = 'سيتم خصم المنتجات والكميات التالية:';
+  static const cashierDeductionComplete = 'تم خصم المنتجات من المخزون';
+  static const cashierRemoveItem = 'إزالة المنتج من القائمة';
+  static const cashierAddAtLeastOne = 'أضف منتجًا واحدًا قبل تأكيد الخصم';
+  static const invalidCashierCart = 'تحقق من المنتجات والكميات في القائمة';
+  static const barcodeNotFound = 'لا يوجد منتج بهذا الباركود في هذا المتجر';
+  static const insufficientStock = 'الكمية المتوفرة غير كافية';
+  static const householdConsumption = 'استهلاك من المنتج';
+  static const consumptionQuantity = 'الكمية المستهلكة';
+  static const itemFullyConsumed = 'انتهت الكمية وأُزيل المنتج من القائمة';
+  static String quantityRemainingMessage(int quantity) =>
+      'تم الخصم، المتبقي: $quantity';
+  static const productQuantityAddedToBatch =
+      'تمت إضافة الكمية إلى الدفعة الموجودة';
+  static const batchMergeHint =
+      'مع الباركود: تُدمج الكمية مع دفعة المورد والمتجر نفسيهما إذا تطابق الباركود وتاريخ الانتهاء، حتى لو اختلف تاريخ الإنتاج. دون باركود: يعتمد الدمج على اسم المنتج وتاريخي الإنتاج والانتهاء.';
   static const destinationStore = 'المتجر المستلم';
   static const supplierName = 'المورّد';
   static const remainingDays = 'الأيام المتبقية';
@@ -193,8 +221,7 @@ class S {
   static const pushDenied = 'لم يتم منح إذن الإشعارات';
   static const pushUnsupportedWeb = 'إشعارات الجهاز غير مفعّلة على نسخة الويب';
   static const pushFailed = 'تعذّر تفعيل الإشعارات على هذا الجهاز';
-  static const pushNote =
-      'التنبيهات متاحة داخل التطبيق.';
+  static const pushNote = 'التنبيهات متاحة داخل التطبيق.';
 
   // ---- Parameterised text ----
   static const _months = [

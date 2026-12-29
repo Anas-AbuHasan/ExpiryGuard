@@ -12,7 +12,12 @@ class BrandMark extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * .24),
-      child: Image.asset('assets/brand_mark.png', width: size, height: size),
+      child: Image.asset(
+        'assets/expiryguard_logo.png',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+      ),
     );
   }
 }

@@ -31,15 +31,19 @@ class StoreRepository {
           .map(_toLinks);
 
   List<SupplierStoreLink> _toLinks(List<Map<String, dynamic>> rows) {
-    final links = rows.map((row) => SupplierStoreLink.fromMap({
-      'supplierId': row['supplier_id'],
-      'supplierName': row['supplier_name'],
-      'supplierEmail': row['supplier_email'],
-      'storeId': row['store_id'],
-      'storeName': row['store_name'],
-      'status': row['status'],
-      'linkedAt': row['linked_at'],
-    })).toList();
+    final links = rows
+        .map(
+          (row) => SupplierStoreLink.fromMap({
+            'supplierId': row['supplier_id'],
+            'supplierName': row['supplier_name'],
+            'supplierEmail': row['supplier_email'],
+            'storeId': row['store_id'],
+            'storeName': row['store_name'],
+            'status': row['status'],
+            'linkedAt': row['linked_at'],
+          }),
+        )
+        .toList();
     links.sort((a, b) => a.storeName.compareTo(b.storeName));
     return links;
   }
@@ -64,10 +68,7 @@ class StoreRepository {
         .update({'invitation_code': code})
         .eq('store_id', store.storeId);
 
-    await _client
-        .from('store_invites')
-        .delete()
-        .eq('store_id', store.storeId);
+    await _client.from('store_invites').delete().eq('store_id', store.storeId);
     await _client.from('store_invites').insert({
       'code': code,
       'store_id': store.storeId,
@@ -102,7 +103,9 @@ class StoreRepository {
     await _client.from('supplier_stores').insert({
       'link_id': '${supplier.uid}_${invite['store_id']}',
       'supplier_id': supplier.uid,
-      'supplier_name': supplier.fullName,
+      'supplier_name': supplier.supplierName.isEmpty
+          ? supplier.fullName
+          : supplier.supplierName,
       'supplier_email': supplier.email,
       'store_id': invite['store_id'],
       'store_name': invite['store_name'],
@@ -111,7 +114,9 @@ class StoreRepository {
     });
     return SupplierStoreLink(
       supplierId: supplier.uid,
-      supplierName: supplier.fullName,
+      supplierName: supplier.supplierName.isEmpty
+          ? supplier.fullName
+          : supplier.supplierName,
       supplierEmail: supplier.email,
       storeId: invite['store_id'] as String,
       storeName: invite['store_name'] as String,

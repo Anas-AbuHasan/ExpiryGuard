@@ -33,7 +33,9 @@ class ExpiryGuardApp extends StatelessWidget {
         Provider<StoreRepository>(create: (_) => StoreRepository()),
         Provider<ProductRepository>(create: (_) => ProductRepository()),
         Provider<ExpiryService>(create: (_) => ExpiryService()),
-        Provider<NotificationService>(create: (_) => NotificationService()),
+        ChangeNotifierProvider<NotificationService>(
+          create: (_) => NotificationService(),
+        ),
         Provider<ImageUploadService>(create: (_) => ImageUploadService()),
         ChangeNotifierProvider<AuthProvider>(
           create: (ctx) => AuthProvider(ctx.read<AuthRepository>()),
@@ -82,10 +84,7 @@ class AuthGate extends StatelessWidget {
           case Roles.supplier:
             return SupplierHome(user: user);
           case Roles.store:
-            return StoreHome(
-              user: user,
-              householdPage: HouseholdScreen(user: user),
-            );
+            return StoreHome(user: user);
           case Roles.household:
             return AppShell(
               key: ValueKey(user.uid),

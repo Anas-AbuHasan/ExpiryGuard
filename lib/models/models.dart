@@ -1,5 +1,4 @@
-DateTime? _ts(Object? v) =>
-    v is String ? DateTime.tryParse(v) : null;
+DateTime? _ts(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
 /// `users/{uid}` – profile of a supplier or store owner.
 class AppUser {
@@ -7,6 +6,7 @@ class AppUser {
     required this.uid,
     required this.fullName,
     required this.email,
+    this.supplierName = '',
     required this.role,
     required this.isActive,
     this.createdAt,
@@ -15,14 +15,27 @@ class AppUser {
   final String uid;
   final String fullName;
   final String email;
+  final String supplierName;
   final String role;
   final bool isActive;
   final DateTime? createdAt;
+
+  AppUser copyWith({String? fullName, String? supplierName}) => AppUser(
+    uid: uid,
+    fullName: fullName ?? this.fullName,
+    email: email,
+    supplierName: supplierName ?? this.supplierName,
+    role: role,
+    isActive: isActive,
+    createdAt: createdAt,
+  );
 
   factory AppUser.fromMap(Map<String, dynamic> m) => AppUser(
     uid: m['id'] as String? ?? m['uid'] as String? ?? '',
     fullName: m['full_name'] as String? ?? m['fullName'] as String? ?? '',
     email: m['email'] as String? ?? '',
+    supplierName:
+        m['supplier_name'] as String? ?? m['supplierName'] as String? ?? '',
     role: m['role'] as String? ?? '',
     isActive: m['is_active'] as bool? ?? m['isActive'] as bool? ?? true,
     createdAt: _ts(m['created_at'] ?? m['createdAt']),
@@ -51,7 +64,8 @@ class StoreProfile {
     storeId: m['store_id'] as String? ?? m['storeId'] as String? ?? '',
     storeName: m['store_name'] as String? ?? m['storeName'] as String? ?? '',
     ownerId: m['owner_id'] as String? ?? m['ownerId'] as String? ?? '',
-    invitationCode: m['invitation_code'] as String? ?? m['invitationCode'] as String? ?? '',
+    invitationCode:
+        m['invitation_code'] as String? ?? m['invitationCode'] as String? ?? '',
     isActive: m['is_active'] as bool? ?? m['isActive'] as bool? ?? true,
     createdAt: _ts(m['created_at'] ?? m['createdAt']),
   );
@@ -106,6 +120,8 @@ class ProductBatch {
     required this.supplierName,
     required this.storeId,
     required this.storeName,
+    this.batchNumber,
+    this.barcode,
     this.imageUrl,
     this.imagePath,
     this.createdAt,
@@ -121,6 +137,8 @@ class ProductBatch {
   final String supplierName;
   final String storeId;
   final String storeName;
+  final int? batchNumber;
+  final String? barcode;
 
   /// Storage object path. Older records may contain a download URL instead.
   final String? imagePath;
@@ -132,15 +150,24 @@ class ProductBatch {
   bool get hasImage => imageLocation?.isNotEmpty ?? false;
 
   factory ProductBatch.fromMap(Map<String, dynamic> m) => ProductBatch(
-    batchId: m['batch_id'] as String? ?? m['batchId'] as String? ?? m['id'] as String? ?? '',
-    productName: m['product_name'] as String? ?? m['productName'] as String? ?? '',
-    productionDate: m['production_date'] as String? ?? m['productionDate'] as String? ?? '',
+    batchId:
+        m['batch_id'] as String? ??
+        m['batchId'] as String? ??
+        m['id'] as String? ??
+        '',
+    productName:
+        m['product_name'] as String? ?? m['productName'] as String? ?? '',
+    productionDate:
+        m['production_date'] as String? ?? m['productionDate'] as String? ?? '',
     expiryDate: m['expiry_date'] as String? ?? m['expiryDate'] as String? ?? '',
     quantity: (m['quantity'] as num?)?.toInt() ?? 0,
     supplierId: m['supplier_id'] as String? ?? m['supplierId'] as String? ?? '',
-    supplierName: m['supplier_name'] as String? ?? m['supplierName'] as String? ?? '',
+    supplierName:
+        m['supplier_name'] as String? ?? m['supplierName'] as String? ?? '',
     storeId: m['store_id'] as String? ?? m['storeId'] as String? ?? '',
     storeName: m['store_name'] as String? ?? m['storeName'] as String? ?? '',
+    batchNumber: (m['batch_number'] as num?)?.toInt(),
+    barcode: m['barcode'] as String?,
     imageUrl: m['image_url'] as String? ?? m['imageUrl'] as String?,
     imagePath: m['image_path'] as String? ?? m['imagePath'] as String?,
     createdAt: _ts(m['created_at'] ?? m['createdAt']),
@@ -155,10 +182,12 @@ class ProductInput {
     required this.productionDate,
     required this.expiryDate,
     required this.quantity,
+    this.barcode,
   });
 
   final String productName;
   final String productionDate;
   final String expiryDate;
   final int quantity;
+  final String? barcode;
 }

@@ -111,6 +111,12 @@ class ProductBatchCard extends StatelessWidget {
                         spacing: 18,
                         runSpacing: 6,
                         children: [
+                          if (batch.batchNumber != null)
+                            _Fact(
+                              icon: Icons.tag_outlined,
+                              label: S.batchNumber,
+                              value: '${batch.batchNumber}',
+                            ),
                           _Fact(
                             icon: Icons.factory_outlined,
                             label: S.productionDate,
@@ -160,11 +166,7 @@ class _NoProductImage extends StatelessWidget {
       width: 72,
       height: 118,
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Icon(
-        Icons.image_not_supported_outlined,
-        color: muted,
-        size: 26,
-      ),
+      child: Icon(Icons.image_not_supported_outlined, color: muted, size: 26),
     );
   }
 }

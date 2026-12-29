@@ -20,6 +20,7 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
+  final _supplierName = TextEditingController();
   final _storeName = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -33,6 +34,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _supplierName.dispose();
     _storeName.dispose();
     _email.dispose();
     _password.dispose();
@@ -53,6 +55,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _email.text,
         password: _password.text,
         role: _role,
+        supplierName: _role == Roles.supplier ? _supplierName.text : null,
         storeName: _role == Roles.store ? _storeName.text : null,
       );
       if (mounted && needsConfirmation) {
@@ -120,6 +123,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               validator: required,
             ),
+            if (_role == Roles.supplier) ...[
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _supplierName,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: S.supplierBusinessName,
+                  prefixIcon: Icon(Icons.local_shipping_outlined),
+                ),
+                validator: required,
+              ),
+            ],
             if (_role == Roles.store) ...[
               const SizedBox(height: 14),
               TextFormField(

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_exception.dart';
 import '../../core/theme.dart';
 import '../../l10n/strings.dart';
+import '../../models/models.dart';
 import '../../providers/store_provider.dart';
+import '../../repositories/product_repository.dart';
 import '../../services/expiry_service.dart';
+import '../../services/image_upload_service.dart';
 import '../../widgets/common.dart';
 import '../../widgets/product_batch_card.dart';
 import 'product_details_screen.dart';
@@ -20,6 +24,32 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
   String _query = '';
   String? _supplierId; // null = ALL suppliers (default)
   ExpiryStatus? _status; // null = all statuses
+
+  Future<void> _deleteBatch(BuildContext context, ProductBatch batch) async {
+    final confirmed = await confirmDialog(
+      context,
+      title: S.deleteProductTitle,
+      body: S.confirmDeleteNamed(batch.productName),
+      confirmLabel: S.delete,
+      destructive: true,
+    );
+    if (!confirmed || !context.mounted) return;
+    try {
+      final productRepo = context.read<ProductRepository>();
+      final imageService = context.read<ImageUploadService>();
+      await productRepo.beginDelete(batch.batchId);
+      await imageService.deleteBatchImages(batch.batchId);
+      await productRepo.delete(batch.batchId);
+      if (context.mounted) {
+        context.read<StoreProvider>().removeBatch(batch.batchId);
+        showMessage(context, S.productDeleted);
+      }
+    } catch (error) {
+      if (context.mounted) {
+        showMessage(context, errorText(error), error: true);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +181,12 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
                       expiry: p.expiry,
                       showSupplier: true,
                       onTap: () => openProductDetails(context, b.batchId),
+                      trailing: IconButton(
+                        tooltip: S.delete,
+                        onPressed: () => _deleteBatch(context, b),
+                        icon: const Icon(Icons.delete_outline),
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                     const SizedBox(height: 10),
                   ],

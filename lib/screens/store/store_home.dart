@@ -10,6 +10,7 @@ import '../../services/expiry_service.dart';
 import '../../widgets/app_shell.dart';
 import '../profile_screen.dart';
 import 'all_products_screen.dart';
+import 'cashier_screen.dart';
 import 'connected_suppliers_screen.dart';
 import 'expiry_alerts_screen.dart';
 import 'product_details_screen.dart';
@@ -17,10 +18,9 @@ import 'store_dashboard_screen.dart';
 
 /// Store-owner area: owns the live data provider and the navigation.
 class StoreHome extends StatefulWidget {
-  const StoreHome({super.key, required this.user, required this.householdPage});
+  const StoreHome({super.key, required this.user});
 
   final AppUser user;
-  final Widget householdPage;
 
   @override
   State<StoreHome> createState() => _StoreHomeState();
@@ -85,6 +85,12 @@ class _StoreHomeState extends State<StoreHome> {
               selectedIcon: Icons.inventory_2,
               page: AllProductsScreen(),
             ),
+            const ShellDestination(
+              label: S.cashier,
+              icon: Icons.point_of_sale_outlined,
+              selectedIcon: Icons.point_of_sale,
+              page: CashierScreen(),
+            ),
             ShellDestination(
               label: S.expiryAlerts,
               mobileLabel: 'التنبيهات',
@@ -106,9 +112,6 @@ class _StoreHomeState extends State<StoreHome> {
               page: Builder(
                 builder: (context) => ProfileScreen(
                   user: user,
-                  onHousehold: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute(builder: (_) => widget.householdPage),
-                  ),
                   storeName: context.watch<StoreProvider>().store?.storeName,
                 ),
               ),

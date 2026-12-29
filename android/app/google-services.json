@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "675704381474",
+    "project_id": "expg-4036e",
+    "storage_bucket": "expg-4036e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:675704381474:android:77678d93546d7de68c6a7b",
+        "android_client_info": {
+          "package_name": "com.expiryguard.expiry_guard"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAglit6zMRP_3K8eqw0OM2kyxsXFdOkXZg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../services/product_barcode_parser.dart';
+
 class BarcodeScannerScreen extends StatefulWidget {
   const BarcodeScannerScreen({super.key});
 
@@ -9,6 +11,7 @@ class BarcodeScannerScreen extends StatefulWidget {
 }
 
 class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
+  final _controller = MobileScannerController(formats: productBarcodeFormats);
   bool _finished = false;
 
   void _onDetect(BarcodeCapture capture) {
@@ -16,12 +19,18 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
       return;
     }
     for (final barcode in capture.barcodes) {
-      final value = barcode.rawValue?.trim();
-      if (value == null || value.isEmpty || value.length > 128) continue;
+      final value = parseProductBarcode(barcode.format, barcode.rawValue);
+      if (value == null) continue;
       _finished = true;
       Navigator.of(context).pop(value);
       return;
     }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -32,10 +41,13 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
         children: [
           const Padding(
             padding: EdgeInsets.all(16),
-            child: Text('وجّه الكاميرا نحو الباركود على عبوة المنتج.'),
+            child: Text(
+              'امسح الباركود الخطي أو رمز GS1؛ ستُرفض رموز QR العادية وروابط المواقع.',
+            ),
           ),
           Expanded(
             child: MobileScanner(
+              controller: _controller,
               onDetect: _onDetect,
               errorBuilder: (context, error) => Center(
                 child: Padding(

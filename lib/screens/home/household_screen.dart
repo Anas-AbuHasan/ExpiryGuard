@@ -54,8 +54,11 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
             autofocus: true,
             textDirection: TextDirection.ltr,
             decoration: const InputDecoration(labelText: 'رمز الدعوة'),
-            onChanged: (value) => code =
-                value.trim().replaceAll('-', '').replaceAll(' ', '').toUpperCase(),
+            onChanged: (value) => code = value
+                .trim()
+                .replaceAll('-', '')
+                .replaceAll(' ', '')
+                .toUpperCase(),
             validator: (_) => RegExp(r'^[A-Za-z0-9]{8}$').hasMatch(code)
                 ? null
                 : 'أدخل رمز الدعوة كما وصلك.',
@@ -208,6 +211,65 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
     }
   }
 
+  Future<void> _consume(HouseholdItem item) async {
+    final form = GlobalKey<FormState>();
+    var quantity = 1;
+    final amount = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('${S.householdConsumption}: ${item.name}'),
+        content: Form(
+          key: form,
+          child: TextFormField(
+            autofocus: true,
+            initialValue: '1',
+            keyboardType: TextInputType.number,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(
+              labelText: S.consumptionQuantity,
+              helperText: '${S.quantity}: ${item.quantity}',
+            ),
+            onChanged: (value) => quantity = int.tryParse(value) ?? 0,
+            validator: (_) => quantity < 1 || quantity > item.quantity
+                ? S.insufficientStock
+                : null,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text(S.cancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState!.validate()) {
+                Navigator.pop(dialogContext, quantity);
+              }
+            },
+            child: const Text(S.confirm),
+          ),
+        ],
+      ),
+    );
+    if (amount == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final remaining = await _repository.consumeItem(item.id, amount);
+      if (!mounted) return;
+      setState(() => _householdItemsRevision++);
+      showMessage(
+        context,
+        remaining == 0
+            ? S.itemFullyConsumed
+            : S.quantityRemainingMessage(remaining),
+      );
+    } catch (error) {
+      if (mounted) showMessage(context, errorText(error), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _leave() async {
     final confirmed = await confirmDialog(
       context,
@@ -283,6 +345,7 @@ class _HouseholdScreenState extends State<HouseholdScreen> {
                 busy: _busy,
                 onEdit: (item) => _edit(code, item: item),
                 onDelete: (item) => _remove(code, item),
+                onConsume: _consume,
                 onLeave: _leave,
               );
             },
@@ -301,6 +364,7 @@ class _HouseholdItems extends StatefulWidget {
     required this.busy,
     required this.onEdit,
     required this.onDelete,
+    required this.onConsume,
     required this.onLeave,
   });
 
@@ -309,6 +373,7 @@ class _HouseholdItems extends StatefulWidget {
   final bool busy;
   final Future<void> Function(HouseholdItem) onEdit;
   final Future<void> Function(HouseholdItem) onDelete;
+  final Future<void> Function(HouseholdItem) onConsume;
   final VoidCallback onLeave;
 
   @override
@@ -316,10 +381,12 @@ class _HouseholdItems extends StatefulWidget {
 }
 
 class _HouseholdItemsState extends State<_HouseholdItems> {
-  late Stream<List<HouseholdItem>> _items =
-      widget.repository.watchItems(widget.code);
-  late final Future<String?> _inviteCode =
-      widget.repository.getInviteCode(widget.code);
+  late Stream<List<HouseholdItem>> _items = widget.repository.watchItems(
+    widget.code,
+  );
+  late final Future<String?> _inviteCode = widget.repository.getInviteCode(
+    widget.code,
+  );
 
   void _refreshItems() {
     if (!mounted) return;
@@ -355,23 +422,23 @@ class _HouseholdItemsState extends State<_HouseholdItems> {
               builder: (context, inviteSnapshot) {
                 final inviteCode = inviteSnapshot.data ?? '';
                 return ListTile(
-              leading: const Icon(Icons.group_add_outlined),
-              title: const Text('رمز دعوة العائلة'),
+                  leading: const Icon(Icons.group_add_outlined),
+                  title: const Text('رمز دعوة العائلة'),
                   subtitle: Text(
                     inviteCode.isEmpty ? 'جارٍ تحميل الرمز...' : inviteCode,
                     textDirection: TextDirection.ltr,
                   ),
-              trailing: IconButton(
-                tooltip: 'نسخ رمز الدعوة',
-                icon: const Icon(Icons.copy),
-                onPressed: () async {
+                  trailing: IconButton(
+                    tooltip: 'نسخ رمز الدعوة',
+                    icon: const Icon(Icons.copy),
+                    onPressed: () async {
                       if (inviteCode.isEmpty) return;
-                      await Clipboard.setData(
-                        ClipboardData(text: inviteCode),
-                      );
-                  if (context.mounted) showMessage(context, 'تم نسخ الرمز.');
-                },
-              ),
+                      await Clipboard.setData(ClipboardData(text: inviteCode));
+                      if (context.mounted) {
+                        showMessage(context, 'تم نسخ الرمز.');
+                      }
+                    },
+                  ),
                 );
               },
             ),
@@ -401,9 +468,7 @@ class _HouseholdItemsState extends State<_HouseholdItems> {
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${S.quantity}: ${item.quantity}',
-                      ),
+                      Text('${S.quantity}: ${item.quantity}'),
                       Text(
                         '${S.productionDate}: ${S.formatIsoDate(item.productionDate)}',
                       ),
@@ -419,15 +484,25 @@ class _HouseholdItemsState extends State<_HouseholdItems> {
                       ),
                     ],
                   ),
-                  onTap: widget.busy
-                      ? null
-                      : () => _editAndRefresh(item),
-                  trailing: IconButton(
-                    tooltip: S.delete,
-                    onPressed: widget.busy
-                        ? null
-                        : () => _deleteAndRefresh(item),
-                    icon: const Icon(Icons.delete_outline),
+                  onTap: widget.busy ? null : () => _editAndRefresh(item),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: S.householdConsumption,
+                        onPressed: widget.busy
+                            ? null
+                            : () => widget.onConsume(item),
+                        icon: const Icon(Icons.remove_circle_outline),
+                      ),
+                      IconButton(
+                        tooltip: S.delete,
+                        onPressed: widget.busy
+                            ? null
+                            : () => _deleteAndRefresh(item),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ],
                   ),
                 ),
               ),

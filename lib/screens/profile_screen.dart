@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/app_exception.dart';
 import '../core/constants.dart';
 import '../core/theme.dart';
 import '../l10n/strings.dart';
@@ -11,18 +12,12 @@ import '../widgets/common.dart';
 
 /// Shared account settings for all roles.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({
-    super.key,
-    required this.user,
-    this.storeName,
-    this.onHousehold,
-  });
+  const ProfileScreen({super.key, required this.user, this.storeName});
 
   final AppUser user;
 
   /// Shown for store owners.
   final String? storeName;
-  final VoidCallback? onHousehold;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +66,28 @@ class ProfileScreen extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text('${S.store}: $storeName'),
                   ],
+                  if (user.role == Roles.supplier &&
+                      user.supplierName.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text('${S.supplierBusinessName}: ${user.supplierName}'),
+                  ],
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final saved = await showDialog<bool>(
+                        context: context,
+                        builder: (_) => _EditProfileDialog(
+                          user: user,
+                          storeName: storeName,
+                        ),
+                      );
+                      if (saved == true && context.mounted) {
+                        showMessage(context, S.profileSaved);
+                      }
+                    },
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text(S.editProfile),
+                  ),
                 ],
               ),
             ),
@@ -118,12 +135,6 @@ class ProfileScreen extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 14),
-          if (onHousehold != null)
-            OutlinedButton.icon(
-              onPressed: onHousehold,
-              icon: const Icon(Icons.home_outlined),
-              label: const Text(S.household),
-            ),
           OutlinedButton.icon(
             onPressed: () async {
               final ok = await confirmDialog(
@@ -141,6 +152,129 @@ class ProfileScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _EditProfileDialog extends StatefulWidget {
+  const _EditProfileDialog({required this.user, this.storeName});
+
+  final AppUser user;
+  final String? storeName;
+
+  @override
+  State<_EditProfileDialog> createState() => _EditProfileDialogState();
+}
+
+class _EditProfileDialogState extends State<_EditProfileDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _fullName = TextEditingController(text: widget.user.fullName);
+  late final _supplierName = TextEditingController(
+    text: widget.user.supplierName,
+  );
+  late final _storeName = TextEditingController(text: widget.storeName ?? '');
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _fullName.dispose();
+    _supplierName.dispose();
+    _storeName.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await context.read<AuthProvider>().updateProfile(
+        fullName: _fullName.text,
+        supplierName: widget.user.role == Roles.supplier
+            ? _supplierName.text
+            : null,
+        storeName: widget.user.role == Roles.store ? _storeName.text : null,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = errorText(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    String? required(String? value) =>
+        value == null || value.trim().isEmpty ? S.requiredField : null;
+
+    return AlertDialog(
+      title: const Text(S.editProfile),
+      content: SizedBox(
+        width: 400,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _fullName,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: S.fullName),
+                  validator: required,
+                ),
+                if (widget.user.role == Roles.supplier) ...[
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _supplierName,
+                    textInputAction: TextInputAction.done,
+                    decoration: const InputDecoration(
+                      labelText: S.supplierBusinessName,
+                    ),
+                    validator: required,
+                  ),
+                ],
+                if (widget.user.role == Roles.store) ...[
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _storeName,
+                    textInputAction: TextInputAction.done,
+                    decoration: const InputDecoration(labelText: S.storeName),
+                    validator: required,
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  ErrorBanner(message: _error!),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context, false),
+          child: const Text(S.cancel),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text(S.save),
+        ),
+      ],
     );
   }
 }

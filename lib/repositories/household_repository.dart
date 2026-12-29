@@ -1,5 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/app_exception.dart';
+import '../l10n/strings.dart';
+
 class HouseholdItem {
   const HouseholdItem({
     required this.id,
@@ -28,8 +31,9 @@ class HouseholdRepository {
       .from('household_memberships')
       .stream(primaryKey: ['user_id'])
       .eq('user_id', uid)
-      .map((rows) =>
-          rows.isEmpty ? null : rows.first['household_id'] as String?);
+      .map(
+        (rows) => rows.isEmpty ? null : rows.first['household_id'] as String?,
+      );
 
   Future<String?> getInviteCode(String householdId) async {
     final response = await _client
@@ -81,27 +85,31 @@ class HouseholdRepository {
   }
 
   Future<void> leave() async {
-    await _client
-        .from('household_memberships')
-        .delete()
-        .eq('user_id', uid);
+    await _client.from('household_memberships').delete().eq('user_id', uid);
   }
 
   Stream<List<HouseholdItem>> watchItems(String code) => _client
       .from('household_items')
       .stream(primaryKey: ['id'])
       .eq('household_id', code)
-      .map((rows) => rows.map((data) => HouseholdItem(
-        id: data['id'] as String,
-        name: data['name'] as String,
-        productionDate:
-            data['production_date'] as String? ??
-            data['expiry_date'] as String,
-        expiryDate: data['expiry_date'] as String,
-        quantity: (data['quantity'] as num).toInt(),
-        barcode: data['barcode'] as String?,
-      )).toList()
-        ..sort((a, b) => a.expiryDate.compareTo(b.expiryDate)));
+      .map(
+        (rows) =>
+            rows
+                .map(
+                  (data) => HouseholdItem(
+                    id: data['id'] as String,
+                    name: data['name'] as String,
+                    productionDate:
+                        data['production_date'] as String? ??
+                        data['expiry_date'] as String,
+                    expiryDate: data['expiry_date'] as String,
+                    quantity: (data['quantity'] as num).toInt(),
+                    barcode: data['barcode'] as String?,
+                  ),
+                )
+                .toList()
+              ..sort((a, b) => a.expiryDate.compareTo(b.expiryDate)),
+      );
 
   Future<void> saveItem(
     String code, {
@@ -129,5 +137,24 @@ class HouseholdRepository {
 
   Future<void> deleteItem(String code, String id) async {
     await _client.from('household_items').delete().eq('id', id);
+  }
+
+  Future<int> consumeItem(String itemId, int quantity) async {
+    try {
+      final remaining = await _client.rpc(
+        'consume_household_item',
+        params: {'p_item_id': itemId, 'p_quantity': quantity},
+      );
+      if (remaining is! int) throw AppException(S.unexpectedError);
+      return remaining;
+    } on PostgrestException catch (error) {
+      if (error.message.contains('ITEM_NOT_FOUND')) {
+        throw AppException(S.noResults);
+      }
+      if (error.message.contains('INSUFFICIENT_STOCK')) {
+        throw AppException(S.insufficientStock);
+      }
+      rethrow;
+    }
   }
 }

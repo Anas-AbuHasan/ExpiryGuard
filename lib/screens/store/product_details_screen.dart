@@ -123,6 +123,12 @@ class ProductDetailsScreen extends StatelessWidget {
                     Card(
                       child: Column(
                         children: [
+                          if (batch.batchNumber != null)
+                            _Row(
+                              S.batchNumber,
+                              '${batch.batchNumber}',
+                              Icons.tag_outlined,
+                            ),
                           _Row(
                             S.supplierName,
                             batch.supplierName,
@@ -143,6 +149,8 @@ class ProductDetailsScreen extends StatelessWidget {
                             '${batch.quantity}',
                             Icons.inventory_2_outlined,
                           ),
+                          if (batch.barcode?.isNotEmpty == true)
+                            _Row(S.barcode, batch.barcode!, Icons.qr_code_2),
                           _Row(
                             S.remainingDays,
                             days > 0 ? S.daysCount(days) : S.statusExpired,

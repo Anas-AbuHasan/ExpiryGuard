@@ -58,25 +58,21 @@ class ConnectedSuppliersScreen extends StatelessWidget {
                           ),
                         ),
                         title: Text(
-                          s.supplierName,
+                          s.supplierName.trim().isEmpty
+                              ? S.supplier
+                              : s.supplierName,
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (s.supplierEmail.isNotEmpty)
-                              Text(
-                                s.supplierEmail,
-                                textDirection: TextDirection.ltr,
-                                style: TextStyle(color: muted),
-                              ),
                             Text(
                               '${S.linkedOn}: ${S.formatDateTime(s.linkedAt)}',
                               style: TextStyle(color: muted),
                             ),
                           ],
                         ),
-                        isThreeLine: s.supplierEmail.isNotEmpty,
+                        isThreeLine: false,
                       ),
                     ),
                     const SizedBox(height: 10),

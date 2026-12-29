@@ -13,6 +13,7 @@ import '../../services/product_validator.dart';
 import '../../widgets/common.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/product_image.dart';
+import '../home/barcode_scanner_screen.dart';
 
 /// Opens the add form (or the edit form when [batch] is given).
 Future<void> openProductForm(BuildContext context, {ProductBatch? batch}) {
@@ -41,6 +42,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _quantity;
+  late final TextEditingController _barcode;
   String? _productionDate;
   String? _expiryDate;
   String? _storeId;
@@ -70,6 +72,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     final b = widget.batch;
     _name = TextEditingController(text: b?.productName ?? '');
     _quantity = TextEditingController(text: b == null ? '' : '${b.quantity}');
+    _barcode = TextEditingController(text: b?.barcode ?? '');
     _productionDate = b?.productionDate;
     _expiryDate = b?.expiryDate;
     _storeId = b?.storeId;
@@ -84,7 +87,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
   void dispose() {
     _name.dispose();
     _quantity.dispose();
+    _barcode.dispose();
     super.dispose();
+  }
+
+  Future<void> _scanBarcode() async {
+    final barcode = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const BarcodeScannerScreen()),
+    );
+    if (barcode != null && mounted) {
+      setState(() => _barcode.text = barcode);
+    }
   }
 
   Future<void> _pickImage() async {
@@ -131,6 +144,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       productionDate: _productionDate!,
       expiryDate: _expiryDate!,
       quantity: int.parse(_quantity.text.trim()),
+      barcode: _barcode.text.trim().isEmpty ? null : _barcode.text.trim(),
     );
 
     setState(() {
@@ -143,47 +157,38 @@ class _AddProductScreenState extends State<AddProductScreen> {
       final repo = context.read<ProductRepository>();
       final imgSvc = context.read<ImageUploadService>();
       final batch = widget.batch;
-      final batchId = batch?.batchId ?? repo.newBatchId();
+      final requestedBatchId = batch?.batchId ?? repo.newBatchId();
       final picked = _pickedImage;
       bool imageWarning = false;
+      var quantityMerged = false;
       if (batch == null) {
-        await repo.add(
+        final savedBatch = await repo.add(
           supplier: provider.user,
           store: link,
           input: input,
-          batchId: batchId,
+          batchId: requestedBatchId,
         );
-        provider.upsertBatch(
-          ProductBatch(
-            batchId: batchId,
-            productName: input.productName,
-            productionDate: input.productionDate,
-            expiryDate: input.expiryDate,
-            quantity: input.quantity,
-            supplierId: provider.user.uid,
-            supplierName: provider.user.fullName,
-            storeId: link.storeId,
-            storeName: link.storeName,
-            createdAt: DateTime.now(),
-            updatedAt: DateTime.now(),
-          ),
-        );
-        if (picked != null) {
+        quantityMerged = savedBatch.batchId != requestedBatchId;
+        provider.upsertBatch(savedBatch);
+        if (picked != null && !savedBatch.hasImage) {
           try {
-            final path = await imgSvc.upload(batchId: batchId, image: picked);
+            final path = await imgSvc.upload(
+              batchId: savedBatch.batchId,
+              image: picked,
+            );
             await _commitImage(
               imgSvc,
-              batchId,
+              savedBatch.batchId,
               path,
-              () => repo.attachImage(batchId, path),
+              () => repo.attachImage(savedBatch.batchId, path),
             );
           } catch (e) {
-            // The product is already saved. It can be edited to add the image.
             _error = 'تم حفظ المنتج، لكن تعذر رفع الصورة: ${errorText(e)}';
             imageWarning = true;
           }
         }
       } else {
+        final batchId = batch.batchId;
         final path = picked == null
             ? null
             : await imgSvc.upload(batchId: batchId, image: picked);
@@ -207,9 +212,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
             expiryDate: input.expiryDate,
             quantity: input.quantity,
             supplierId: provider.user.uid,
-            supplierName: provider.user.fullName,
+            supplierName: provider.user.supplierName.isEmpty
+                ? provider.user.fullName
+                : provider.user.supplierName,
             storeId: link.storeId,
             storeName: link.storeName,
+            batchNumber: batch.batchNumber,
+            barcode: input.barcode,
             imageUrl: path ?? (_imageRemoved ? null : batch.imageUrl),
             imagePath: path ?? (_imageRemoved ? null : batch.imagePath),
             createdAt: batch.createdAt,
@@ -233,7 +242,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 ? (batch == null
                       ? S.productSavedWithoutImage
                       : S.oldImageCleanupFailed)
-                : (_editing ? S.productUpdated : S.productSaved),
+                : (_editing
+                      ? S.productUpdated
+                      : quantityMerged
+                      ? S.productQuantityAddedToBatch
+                      : S.productSaved),
           ),
         ),
       );
@@ -308,6 +321,33 @@ class _AddProductScreenState extends State<AddProductScreen> {
                             prefixIcon: Icon(Icons.shopping_basket_outlined),
                           ),
                           validator: ProductValidator.name,
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _barcode,
+                          textDirection: TextDirection.ltr,
+                          keyboardType: TextInputType.url,
+                          textInputAction: TextInputAction.next,
+                          decoration: InputDecoration(
+                            labelText: S.barcode,
+                            prefixIcon: const Icon(Icons.qr_code_2),
+                            suffixIcon: IconButton(
+                              tooltip: S.scanBarcode,
+                              onPressed: _busy || _picking
+                                  ? null
+                                  : _scanBarcode,
+                              icon: const Icon(Icons.qr_code_scanner),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          S.batchMergeHint,
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         const SizedBox(height: 14),
                         DateField(

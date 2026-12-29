@@ -76,6 +76,7 @@ class AuthProvider extends ChangeNotifier {
     required String email,
     required String password,
     required String role,
+    String? supplierName,
     String? storeName,
   }) async {
     _registering = true;
@@ -85,11 +86,34 @@ class AuthProvider extends ChangeNotifier {
         email: email,
         password: password,
         role: role,
+        supplierName: supplierName,
         storeName: storeName,
       );
     } finally {
       _registering = false;
     }
+  }
+
+  Future<void> updateProfile({
+    required String fullName,
+    String? supplierName,
+    String? storeName,
+  }) async {
+    final user = _user;
+    if (user == null) throw const AuthException('يرجى تسجيل الدخول مجدداً.');
+    await _repo.updateProfile(
+      user: user,
+      fullName: fullName,
+      supplierName: supplierName,
+      storeName: storeName,
+    );
+    _set(
+      AuthStatus.signedIn,
+      user.copyWith(
+        fullName: fullName.trim(),
+        supplierName: supplierName?.trim(),
+      ),
+    );
   }
 
   Future<void> sendPasswordReset(String email) =>

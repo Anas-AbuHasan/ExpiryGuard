@@ -42,10 +42,7 @@ class AuthRepository {
   }
 
   Future<void> signIn(String email, String password) =>
-      _client.auth.signInWithPassword(
-        email: email.trim(),
-        password: password,
-      );
+      _client.auth.signInWithPassword(email: email.trim(), password: password);
 
   Future<void> signOut() => _client.auth.signOut();
 
@@ -57,6 +54,7 @@ class AuthRepository {
     required String email,
     required String password,
     required String role,
+    String? supplierName,
     String? storeName,
   }) async {
     final response = await _client.auth.signUp(
@@ -65,11 +63,28 @@ class AuthRepository {
       data: {
         'full_name': fullName.trim(),
         'role': role,
+        'supplier_name': (supplierName ?? '').trim(),
         'store_name': (storeName ?? '').trim(),
       },
     );
     final user = response.user;
     if (user == null) throw const AuthException('تعذّر إنشاء الحساب.');
     return response.session == null;
+  }
+
+  Future<void> updateProfile({
+    required AppUser user,
+    required String fullName,
+    String? supplierName,
+    String? storeName,
+  }) async {
+    await _client.rpc(
+      'update_my_profile',
+      params: {
+        'p_full_name': fullName.trim(),
+        'p_supplier_name': supplierName?.trim(),
+        'p_store_name': storeName?.trim(),
+      },
+    );
   }
 }
