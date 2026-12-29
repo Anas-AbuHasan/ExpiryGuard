@@ -32,6 +32,8 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/android_release_build/
+/web_run_build/
 /coverage/
 
 # Symbolication related
